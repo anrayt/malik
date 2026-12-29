@@ -4,6 +4,11 @@ function mountHumon(app){
  const $=(s,ctx=document)=>ctx.querySelector(s);
  const each=(s,f)=>document.querySelectorAll(s).forEach(f);
  const page=document.body.dataset.page;
+ const printButton=$('[data-print-letter]');
+ if(printButton && typeof window.print==='function'){
+  printButton.hidden=false;
+  printButton.onclick=()=>window.print();
+ }
  const qp=new URLSearchParams(app.parameters);
  const cap=n=>Math.min(99,Math.max(0,parseInt(n,10)||0));
  const amount=n=>(15*n)+',00 €';
@@ -21,10 +26,7 @@ function mountHumon(app){
   link.href=app.href(u);
  };
  function syncNav(){
-  if($('[data-switch]')){
-   for(const key of ['color','shape','view','filter','search','family'])linkState($('[data-switch]'),key,qp.get(key));
-  }
-  if(app.queryBag)each('a[href]',e=>{if(e.protocol==='file:')linkState(e,'bag',String(bag))});
+  if(app.queryBag)each('a[href]',e=>{if(e.protocol==='file:')linkState(e,'bag',String(bag));if(e.protocol==='file:')linkState(e,'colours',HumonPalette.value())});
   text('[data-count]',bag);
  }
  function change(values){
@@ -37,6 +39,7 @@ function mountHumon(app){
  function saveBag(q){
   bag=cap(q);app.setBag(bag);change({});
  }
+ HumonPalette.mount(()=>{if(app.queryBag)change({colours:HumonPalette.value()})});
  syncNav();
  const finder=$('[data-find]'), panel=$('.findbar');
  if(finder){
@@ -93,7 +96,8 @@ function mountHumon(app){
    change({view});
   };
   each('[data-view]',b=>b.onclick=()=>select(b.dataset.view));
-  select(['close','bearing'].includes(qp.get('view'))?qp.get('view'):'side');
+  const active=Array.from(document.querySelectorAll('[data-view]')).find(b=>b.dataset.view===qp.get('view'));
+  select(active?active.dataset.view:'side');
  }
  if(page==='products'){
   function show(filter){
@@ -102,7 +106,8 @@ function mountHumon(app){
    change({filter});
   }
   each('[data-filter]',b=>b.onclick=()=>show(b.dataset.filter));
-  show(['1','2','3'].includes(qp.get('filter'))?qp.get('filter'):'0');
+  const active=Array.from(document.querySelectorAll('[data-filter]')).find(b=>b.dataset.filter===qp.get('filter'));
+  show(active?active.dataset.filter:'0');
  }
  if(page==='shape'){
   function compare(c){
@@ -178,7 +183,7 @@ function mountHumon(app){
 const humonCount='humon.sample.bag.v2';
 mountHumon({
  parameters:location.search,queryBag:location.protocol==='file:',
- asset:name=>'../assets/'+name,
+ asset:name=>new URL(name,document.querySelector('script[src$="demo.js"]').src).href,
  read:a=>new URL(a.href),href:url=>url.href,
  update:params=>{try{const u=new URL(location.href);u.search=params;history.replaceState(null,'',u.href)}catch{}},
  getBag:()=>{try{return localStorage.getItem(humonCount)}catch{return 0}},
@@ -188,4 +193,3 @@ mountHumon({
 window.addEventListener('pageshow',e=>{
  if(e.persisted && location.protocol!=='file:')location.reload();
 });
-

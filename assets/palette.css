@@ -1,0 +1,6 @@
+/* Shop defaults. Edit these two HEX values or paste the "Copy CSS" result.
+   Use dark ink for text on white. The preview switcher only changes this browser. */
+:root {
+  --brand: #5DCCB8;
+  --ink: #0A1412;
+}
