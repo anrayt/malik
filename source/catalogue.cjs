@@ -1,7 +1,7 @@
 'use strict';
 const colors = ['zen','ocean','ufo','cola','frosted','dream'];
 
-const names={home:'Home',products:'Products',shape:'Shape Guide',contact:'Contact',cart:'Cart',search:'Search',letter:'CEO Letter',project:'Wheel index',bag:'Utility Carry Module',lab:'Research & Development',company:'Company Profile',alerts:'Restock alerts'};
+const names={home:'Home',tv:'Humon TV',products:'Products',shape:'Shape Guide',contact:'Contact',cart:'Cart',search:'Search',letter:'CEO Letter',project:'Wheel index',bag:'Utility Carry Module',lab:'Research & Development',company:'Company Profile',alerts:'Restock alerts'};
 const wheel=(c,s=false)=>`product/${c}-top${s?'-s':''}.html`;
 const target={letter:'ceo-letter.html',home:'index.html',shape:'shape-guide.html',bag:'product/bag.html',wheels:wheel('ufo')};
 const url=p=>target[p]||p+'.html';

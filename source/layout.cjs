@@ -26,7 +26,7 @@ const palette=`<button type="button" class="tone-toggle" aria-expanded="false" a
  <div class="tone-actions"><button data-tone-reset type="button">Reset</button><button type="button" class="primary" data-tone-copy>Copy CSS</button></div>
  <textarea data-tone-code hidden readonly aria-label="Site colours CSS" rows="3"></textarea>
  </section>`;
-const sectionFor={wheels:'products',bag:'products',cart:'products',search:'products',
+const sectionFor={tv:'home',wheels:'products',bag:'products',cart:'products',search:'products',
  project:'products',company:'letter',alerts:'contact',lab:'shape'};
 const mainNav=page=>['home','products','shape','letter','contact'].map(p=>
  `<a href="${url(p)}"${p===(sectionFor[page]||page)?' aria-current="page"':''}>${names[p]}</a>`).join('');

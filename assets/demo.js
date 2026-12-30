@@ -1,5 +1,85 @@
 
 'use strict';
+// Lazy-load the YouTube IFrame API only when someone presses Play.
+let tvAPI;
+function youtubeAPI(){
+ if(window.YT?.Player) return Promise.resolve(window.YT);
+ if(!tvAPI) tvAPI = new Promise((resolve,reject) => {
+  const script = document.createElement('script');
+  window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+  script.src = 'https://www.youtube.com/iframe_api';
+  script.onerror = () => { tvAPI = null; reject(new Error('YouTube API unavailable')); };
+  document.head.append(script);
+ });
+ return tvAPI;
+}
+
+function mountVideo(page){
+ const trigger = document.querySelector('a[data-video]');
+ const dialog = page==='home' && document.querySelector('.tv-player');
+ const scope = dialog || document;
+ // Direct YouTube links still work without JS or when opened as a local file.
+ if(!trigger || !/^https?:$/.test(location.protocol) || (page==='home' && !dialog?.showModal)) return;
+ const slot = scope.querySelector('.tv-frame');
+ const title = scope.querySelector('#video-title').textContent;
+ let cancel = () => {};
+ trigger.onclick = event => {
+  if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+  event.preventDefault();
+  cancel();
+  const frame = document.createElement('iframe');
+  frame.title = title;
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  const params = new URLSearchParams({autoplay:'1',playsinline:'1',rel:'0',enablejsapi:'1',origin:location.origin});
+  frame.src = 'https://www.youtube-nocookie.com/embed/' + trigger.dataset.video + '?' + params;
+  let active = true;
+  let player;
+  const fallback = () => {
+   if(!active || !slot.isConnected) return;
+   cancel();
+   const link = document.createElement('a');
+   link.className = 'watch-direct';
+   link.href = trigger.href;
+   link.target = '_blank';
+   link.rel = 'noopener';
+   const image = trigger.querySelector('img') || document.querySelector('.tv-thumb img');
+   if(image) link.append(image.cloneNode(true));
+   const label = document.createElement('span');
+   label.textContent = 'Watch on YouTube ↗';
+   link.append(label);
+   slot.replaceChildren(link);
+   link.focus({preventScroll:true});
+  };
+  const timer = setTimeout(fallback, 12000);
+  cancel = () => {
+   active = false;
+   clearTimeout(timer);
+   player?.destroy();
+   slot.replaceChildren();
+  };
+  if(dialog) dialog.showModal();
+  slot.replaceChildren(frame);
+  if(!dialog) frame.focus();
+  youtubeAPI().then(YT => {
+   if(!active || !slot.isConnected) return;
+   player = new YT.Player(frame, { events: {
+    onReady: () => clearTimeout(timer),
+    onError: fallback
+   }});
+  }).catch(fallback);
+ };
+ if(dialog){
+  dialog.onclick = event => {
+   if(event.target !== dialog) return;
+   const box = dialog.getBoundingClientRect();
+   if(event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  };
+  dialog.onclose = () => { cancel(); cancel = () => {}; };
+ }
+}
+
 function mountHumon(app){
  const $=(s,ctx=document)=>ctx.querySelector(s);
  const each=(s,f)=>document.querySelectorAll(s).forEach(f);
@@ -80,6 +160,7 @@ function mountHumon(app){
    app.go(finder.href);
   }
  });
+ if(page==='home' || page==='tv') mountVideo(page);
  if(page==='home'){
   const pick=family=>{
    pressed('[data-family]','family',family);

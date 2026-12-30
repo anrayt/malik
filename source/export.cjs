@@ -1,7 +1,7 @@
 
 const fs=require('node:fs'),path=require('node:path');
 const dir=path.resolve(__dirname,'..');
-const outputDir=path.resolve(process.argv[2]||path.join(dir,'..','exports'));
+const outputDir=path.resolve(process.argv[2]||path.join(dir,'exports'));
 fs.mkdirSync(outputDir,{recursive:true});
 const read=f=>fs.readFileSync(path.join(dir,f),'utf8');
 const pages={},images={};
@@ -9,16 +9,19 @@ for(const name of fs.readdirSync(path.join(dir,'assets'))){
  const ext=path.extname(name).slice(1);
  if(['png','webp'].includes(ext))images[name]='data:image/'+ext+';base64,'+fs.readFileSync(path.join(dir,'assets',name)).toString('base64');
 }
-for(const route of fs.readdirSync(dir,{recursive:true}).filter(p=>p==='index.html'||(p.startsWith('corporate/')&&p.endsWith('.html')))){
+const {names, url, sets} = require('./catalogue.cjs');
+const routes = ['index.html', ...Object.keys(names).map(url).concat(sets.map(s => s.file))
+  .map(file => 'corporate/' + file)];
+for(const route of routes){
  const html=read(route);
  const [,skin,page,body]=html.match(/<body class="([^"]+)"(?: data-page="([^"]+)")?>([\s\S]+?)<\/body>/);
  pages[route]={skin,page:page||'start',body,title:html.match(/<title>(.+?)<\/title>/)[1]};
 }
 const css=read('assets/palette.css')+'\n'+read('assets/style.css').replace('url(panorama.png)','var(--banner)').replace('url(catalog-art.png)','var(--drawing)');
 const js=read('assets/palette.js')+'\n'+read('assets/demo.js').split('// Multi-file entry')[0];
-for (const edition of ['Corporate','Structure','CEO-Letter']){
+for (const edition of ['Corporate','Structure','CEO-Letter','TV']){
 const guide=edition==='Structure';
-const startRoute=guide?'structure.html':edition==='CEO-Letter'?'corporate/ceo-letter.html':'index.html';
+const startRoute=edition==='TV'?'corporate/tv.html':guide?'structure.html':edition==='CEO-Letter'?'corporate/ceo-letter.html':'index.html';
 const output=`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Humon Industries</title><style>${css}${guide?read('source/guide.css'):''}</style></head>
