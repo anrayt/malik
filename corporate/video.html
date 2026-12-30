@@ -97,6 +97,8 @@ header::after{
 }
 
 .humon-links{order:1;display:flex;align-items:center;margin-left:auto}
+.humon-links a,.screen .direct{display:inline-flex;align-items:center;justify-content:center;gap:.32em}
+.external-arrow{width:.9em;height:.9em;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:square;stroke-linejoin:miter}
 .humon-links a{font:700 clamp(11px,1vw,14px)/1 Arial,sans-serif;letter-spacing:.025em;white-space:nowrap;min-height:36px}
 .humon-links a+a{margin-left:clamp(10px,1.5vw,24px);padding-left:clamp(10px,1.5vw,24px);position:relative}
 .humon-links a+a::before{content:'';position:absolute;left:0;height:15px;width:1px;background:#5dccb890}
@@ -207,15 +209,15 @@ input::-moz-range-thumb{
   background:linear-gradient(to right,#fff,#e3e9ec 45%,#bbc5c9);
 }
 input::-moz-range-track{background:transparent}
-.player:is(:fullscreen,:-webkit-full-screen){
+.player:is(.expanded,:fullscreen,:-webkit-full-screen){
   --top:0px;
   height:100%;
   padding:env(safe-area-inset-top) 0 var(--safe);
   grid-template-rows:minmax(0,1fr) auto;
   background:var(--backdrop);
 }
-.player:is(:fullscreen,:-webkit-full-screen) header{display:none}
-.player:is(:fullscreen,:-webkit-full-screen) .screen{align-self:center}
+.player:is(.expanded,:fullscreen,:-webkit-full-screen) header{display:none}
+.player:is(.expanded,:fullscreen,:-webkit-full-screen) .screen{align-self:center}
 @media(max-width:680px){
   header::after{margin-inline:8px}
   .controls{gap:5px}
@@ -247,7 +249,22 @@ input::-moz-range-track{background:transparent}
   .player{--top:0px;--bottom:44px}
   header{display:none}
 }
-.screen .direct{height:100%;color:var(--mint);font-weight:bold}
+
+/* Keep the inline player and controls on screen when native fullscreen is unavailable. */
+.player.expanded{
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  width:100%;
+  height:var(--viewport);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+@media (pointer:coarse){
+  .controls button{touch-action:manipulation}
+  input::-webkit-slider-thumb{width:15px;height:20px}
+}
+.screen .direct{width:100%;height:100%;color:var(--mint);font-weight:bold}
 </style>
     
     
@@ -259,12 +276,12 @@ input::-moz-range-track{background:transparent}
     <span class="mark" aria-hidden="true"></span>
     <h1>HUMON INDUSTRIES</h1>
     <nav class="humon-links" aria-label="Humon social links">
-      <a href="https://www.youtube.com/@humonindustries" target="_blank" rel="noopener">YOUTUBE &#8599;</a>
-      <a href="https://www.instagram.com/humon.industries/" target="_blank" rel="noopener">INSTAGRAM &#8599;</a>
+      <a href="https://www.youtube.com/@humonindustries" target="_blank" rel="noopener">YOUTUBE<svg class="external-arrow" aria-hidden="true" focusable="false" viewBox="0 0 12 12"><path d="M2 10 10 2M3 2h7v7"/></svg></a>
+      <a href="https://www.instagram.com/humon.industries/" target="_blank" rel="noopener">INSTAGRAM<svg class="external-arrow" aria-hidden="true" focusable="false" viewBox="0 0 12 12"><path d="M2 10 10 2M3 2h7v7"/></svg></a>
     </nav>
   </header>
   <div class="screen" id="screen">
-    <a class="direct" id="watch" href="https://www.youtube.com/watch?v=JMCeWoo4w8k" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
+    <a class="direct" id="watch" href="https://www.youtube.com/watch?v=JMCeWoo4w8k" target="_blank" rel="noopener">Watch on YouTube<svg class="external-arrow" aria-hidden="true" focusable="false" viewBox="0 0 12 12"><path d="M2 10 10 2M3 2h7v7"/></svg></a>
   </div>
   <div class="controls" hidden>
     <button id="play" disabled aria-label="Play" title="Play">
@@ -300,7 +317,8 @@ input::-moz-range-track{background:transparent}
   const sound = get('sound'), wide = get('wide');
   const video = new URL(get('watch').href).searchParams.get('v');
   if (!/^[\w-]{11}$/.test(video) || !/^https?:$/.test(location.protocol)) return;
-  const fullSupport = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  const requestFull = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
   const url = new URL('https://www.youtube-nocookie.com/embed/' + video);
   url.search = new URLSearchParams({
     origin:location.origin, autoplay:0, playsinline:1, rel:0, enablejsapi:1, controls:0
@@ -317,7 +335,10 @@ input::-moz-range-track{background:transparent}
     if (nativeOnly || started) return;
     nativeOnly = true;
     clearTimeout(timer);
+    clearInterval(tick);
+    clearTimeout(cueTimer);
     bar.hidden = true;
+    root.classList.remove('expanded');
     root.classList.add('native');
     url.searchParams.set('controls','1');
     url.searchParams.delete('enablejsapi');
@@ -325,7 +346,9 @@ input::-moz-range-track{background:transparent}
     replacement.src = url.href;
     screen.replaceChildren(replacement);
   }
-  if (!fullSupport) return nativeControls();
+  // The transport only needs the YouTube API, not browser fullscreen permission.
+  sound.disabled = volume.disabled = true;
+  bar.hidden = false;
   function label(button, text) {
     button.setAttribute('aria-label', text);
     button.title = text;
@@ -445,22 +468,39 @@ input::-moz-range-track{background:transparent}
   volume.oninput = () => setVolume(volume.valueAsNumber);
   sound.onclick = () => setVolume(volume.valueAsNumber ? 0 : lastVolume);
   const full = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const expanded = () => root.classList.contains('expanded');
   function showScreen() {
-    label(wide, full() ? 'Exit fullscreen' : 'Fullscreen');
-    wide.querySelector('path').setAttribute('d', full() ?
+    const active = full() === root || expanded();
+    label(wide, expanded() ? 'Exit expanded view' : active ? 'Exit fullscreen' :
+      canFullscreen() ? 'Fullscreen' : 'Expand player');
+    wide.querySelector('path').setAttribute('d', active ?
       'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6' :
       'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
   }
+  function canFullscreen() {
+    return requestFull && exitFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  }
+  function expandInPage(value) {
+    root.classList.toggle('expanded', value);
+    showScreen();
+  }
   document.addEventListener('fullscreenchange',showScreen);
   document.addEventListener('webkitfullscreenchange',showScreen);
+  showScreen();
   wide.onclick = async () => {
-    try {
-      if (full()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
-    } catch { showScreen(); }
+    if (expanded()) return expandInPage(false);
+    if (full() === root) {
+      try { await exitFull.call(document); } catch { showScreen(); }
+      return;
+    }
+    if (!canFullscreen()) return expandInPage(true);
+    try { await requestFull.call(root); }
+    catch { if (!nativeOnly && !full()) expandInPage(true); }
   };
   document.addEventListener('keydown', e => {
-    if (nativeOnly || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('button,input,a,iframe')) return;
+    if (nativeOnly || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && expanded()) { expandInPage(false); return; }
+    if (e.target.closest('button,input,a,iframe')) return;
     if (e.key === ' ' && player) { e.preventDefault(); play.click(); }
     if (e.key === 'm') sound.click();
     if (e.key === 'f') wide.click();
@@ -473,11 +513,18 @@ input::-moz-range-track{background:transparent}
           if (nativeOnly) return;
           clearTimeout(timer);
           player = e.target;
+          sound.disabled = volume.disabled = false;
           bar.hidden = false;
           stateChanged(player.getPlayerState());
         },
         onStateChange(e) { if (player === e.target) stateChanged(e.data); },
-        onError() { clearInterval(tick); clearTimeout(cueTimer); bar.hidden = true; }
+        onError() {
+          if (nativeOnly) return;
+          clearTimeout(timer);
+          clearInterval(tick);
+          clearTimeout(cueTimer);
+          play.disabled = seek.disabled = sound.disabled = volume.disabled = true;
+        }
       }});
     } catch { nativeControls(); }
   }
