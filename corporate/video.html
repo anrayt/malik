@@ -260,6 +260,11 @@ input::-moz-range-track{background:transparent}
   overflow:auto;
   overscroll-behavior:contain;
 }
+@media (max-width:480px) and (orientation:portrait){
+  .controls:has(#wide[hidden]){
+    grid-template-columns:auto auto 1fr auto minmax(84px,36%);
+  }
+}
 @media (pointer:coarse){
   .controls button{touch-action:manipulation}
   input::-webkit-slider-thumb{width:15px;height:20px}
@@ -317,11 +322,15 @@ input::-moz-range-track{background:transparent}
   const sound = get('sound'), wide = get('wide');
   const video = new URL(get('watch').href).searchParams.get('v');
   if (!/^[\w-]{11}$/.test(video) || !/^https?:$/.test(location.protocol)) return;
+  const mobile = window.matchMedia(
+    '(max-width: 600px), (max-width: 1024px) and (max-height: 500px), (hover: none) and (pointer: coarse)'
+  );
   const requestFull = root.requestFullscreen || root.webkitRequestFullscreen;
   const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
   const url = new URL('https://www.youtube-nocookie.com/embed/' + video);
   url.search = new URLSearchParams({
-    origin:location.origin, autoplay:0, playsinline:1, rel:0, enablejsapi:1, controls:0
+    origin:location.origin, autoplay:0, playsinline:1, rel:0, enablejsapi:1, controls:0,
+    fs:mobile.matches ? 0 : 1
   });
   const frame = document.createElement('iframe');
   frame.title = 'Humon TV • YouTube';
@@ -341,6 +350,7 @@ input::-moz-range-track{background:transparent}
     root.classList.remove('expanded');
     root.classList.add('native');
     url.searchParams.set('controls','1');
+    url.searchParams.set('fs',mobile.matches ? '0' : '1');
     url.searchParams.delete('enablejsapi');
     const replacement = frame.cloneNode(false);
     replacement.src = url.href;
@@ -471,6 +481,8 @@ input::-moz-range-track{background:transparent}
   const expanded = () => root.classList.contains('expanded');
   function showScreen() {
     const active = full() === root || expanded();
+    // Keep an exit button if a desktop window was resized while expanded.
+    wide.hidden = wide.disabled = mobile.matches && !active;
     label(wide, expanded() ? 'Exit expanded view' : active ? 'Exit fullscreen' :
       canFullscreen() ? 'Fullscreen' : 'Expand player');
     wide.querySelector('path').setAttribute('d', active ?
@@ -486,8 +498,11 @@ input::-moz-range-track{background:transparent}
   }
   document.addEventListener('fullscreenchange',showScreen);
   document.addEventListener('webkitfullscreenchange',showScreen);
+  if (mobile.addEventListener) mobile.addEventListener('change', showScreen);
+  else mobile.addListener(showScreen);
   showScreen();
   wide.onclick = async () => {
+    if (wide.disabled) return;
     if (expanded()) return expandInPage(false);
     if (full() === root) {
       try { await exitFull.call(document); } catch { showScreen(); }
