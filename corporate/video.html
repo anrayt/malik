@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e3e9e8">
+<meta name="theme-color" content="#102724">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Humon TV</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a1412'/%3E%3Cpath d='M9 6v20M23 6v20M9 16h14' stroke='%235dccb8' stroke-width='5'/%3E%3C/svg%3E">
@@ -18,11 +18,17 @@
 body{
   margin:0;
   min-height:100vh;
-  min-height:100svh;
+  min-height:100dvh;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   place-items:center;
-  padding:12px;
-  background:radial-gradient(ellipse at 50% 40%,#fff 16%,#f2f5f4 54%,#dce4e2 100%);
+  --backdrop:
+    repeating-linear-gradient(#04161326 0 1px,transparent 1px 3px),
+    linear-gradient(90deg,#95eee60b 1px,transparent 1px) center / 36px 36px,
+    linear-gradient(#95eee60b 1px,transparent 1px) center / 36px 36px,
+    radial-gradient(ellipse at 50% 46%,#38786d,#1e4741 65%,#0e2623);
+  background:var(--backdrop);
   color:var(--ink);
   font-family:Arial,Helvetica,sans-serif;
 }
@@ -34,26 +40,33 @@ button,a,.mark{display:grid;place-items:center}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid #148c7a;outline-offset:3px}
 .player{
-  width:min(94vw,1000px,calc((100svh - 148px)*1.77778));
-  min-width:min(100%,320px);
-  background:var(--ink);
-  border:1px solid #273735;
-  border-radius:4px;
-  overflow:hidden;
-  box-shadow:0 20px 46px -14px #18352e35,0 3px 8px #12282420,0 0 0 1px #fffd;
+  --top:clamp(44px,5.6vh,56px);
+  --viewport:100vh;
+  --bottom:48px;
+  --safe:env(safe-area-inset-bottom,0px);
+  --available:calc(var(--viewport) - var(--top) - var(--bottom) - var(--safe) - env(safe-area-inset-top,0px));
+  width:100%;
+  min-width:0;
+  display:grid;
+  justify-items:center;
+  box-shadow:0 8px 26px #04131144;
 }
+@supports(height:100dvh){
+  .player{--viewport:100dvh}
+}
+header,.controls{width:100%}
 header{
   display:flex;
   align-items:center;
-  padding:0 16px 0 5px;
-  height:clamp(44px,5.5vw,58px);
+  padding:0 max(16px,env(safe-area-inset-right)) 0 max(5px,env(safe-area-inset-left));
+  height:var(--top);
   color:var(--mint);
   background:linear-gradient(#14231f,var(--ink) 70%);
   border-top:1px solid #ffffff25;
   border-bottom:1px solid #5dccb857;
 }
 .mark{
-  width:clamp(92px,12vw,122px);
+  width:clamp(76px,11vw,111px);
   height:88%;
   background:currentColor;
   mask:var(--logo) center/contain no-repeat;
@@ -63,11 +76,21 @@ h1{
   margin:0;
   padding:.2em 0 .2em .8em;
   border-left:1px solid #5dccb884;
-  font:italic 900 clamp(18px,2.4vw,25px)/1 Arial,Helvetica,sans-serif;
+  white-space:nowrap;
+  font:italic 900 clamp(15px,4.7vw,22px)/1 Arial,Helvetica,sans-serif;
   letter-spacing:-.035em;
   -webkit-text-stroke:.025em currentColor;
 }
+header::after{
+  content:"";
+  height:13px;
+  flex:1;
+  margin:0 20px;
+  background:repeating-linear-gradient(#5dccb838 0 1px,transparent 1px 3px);
+  mask-image:linear-gradient(to right,#0007,#000);
+}
 .external{
+  order:1;
   width:34px;
   height:34px;
   margin-left:auto;
@@ -78,13 +101,14 @@ h1{
 .external:hover{color:white;opacity:1}
 .screen{
   position:relative;
-  aspect-ratio:16/9;
-  width:100%;
+  /* The film is 4:3. Only the YouTube thumbnail is padded to 16:9. */
+  width:min(100%,max(200px,var(--available)*4/3));
+  aspect-ratio:4/3;
   min-height:200px;
   overflow:hidden;
   background:black;
 }
-.screen iframe,.cover,.cover img{
+.screen iframe,.screen video,.cover,.cover img{
   position:absolute;
   inset:0;
   width:100%;
@@ -92,6 +116,7 @@ h1{
   border:0;
   object-fit:contain;
 }
+.cover img{object-fit:cover}
 .cover:focus-visible{outline-offset:-3px;outline-color:var(--mint)}
 .play-badge{
   position:relative;
@@ -109,11 +134,11 @@ h1{
 .cover:hover .play-badge{filter:brightness(1.13)}
 .cover:active .play-badge{transform:translateY(1px)}
 .controls{
-  height:clamp(44px,5vw,50px);
+  height:var(--bottom);
   display:flex;
   align-items:center;
   gap:clamp(7px,1.35vw,15px);
-  padding:0 10px;
+  padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));
   border-top:1px solid #686f76;
   box-shadow:inset 0 1px white,inset 0 -1px #e6ebed;
   background:linear-gradient(#f9fafb,#e0e4e6 48%,#cfd5d9 51%,#b5bdc3);
@@ -134,7 +159,23 @@ h1{
   font-variant-numeric:tabular-nums;
 }
 .clock i{font-style:normal;color:#798786;padding:0 .28em}
-.seek{position:relative;display:grid;align-items:center;min-width:0;flex:1;height:38px;--progress:0%}
+.slider{position:relative;display:grid;align-items:center;min-width:0;flex:1;height:40px;--progress:0%}
+.volume{flex:0 0 clamp(80px,9vw,132px);--progress:100%}
+.volume::after{
+  content:attr(data-level);
+  position:absolute;
+  top:calc(50% + 9px);
+  left:50%;
+  transform:translateX(-50%);
+  font:700 11px/1 'Courier New',monospace;
+  color:#193832;
+  text-shadow:0 1px #fff9;
+  pointer-events:none;
+  visibility:hidden;
+}
+.volume:active::after,.volume:has(:focus-visible)::after{visibility:visible}
+@media(hover:hover){.volume:hover::after{visibility:visible}}
+.slider:has(:focus-visible){outline:2px solid #05765f;outline-offset:-1px}
 .track{
   display:block;
   height:8px;
@@ -150,6 +191,8 @@ input[type=range]{
   height:100%;
   display:block;
   margin:0;
+  touch-action:none;
+  outline:0;
   appearance:none;
   -webkit-appearance:none;
   background:transparent;
@@ -169,33 +212,51 @@ input::-moz-range-thumb{
   background:linear-gradient(to right,#fff,#e3e9ec 45%,#bbc5c9);
 }
 input::-moz-range-track{background:transparent}
-.player:fullscreen{width:100%;height:100%;border:0;display:flex;flex-direction:column;justify-content:center;background:black;border-radius:0}
-.player:fullscreen header{display:none}
-.player:fullscreen .screen{aspect-ratio:auto;min-height:0;flex:1}
-#player.expanded{position:fixed;inset:0;width:100%;height:100%;border:0;display:flex;flex-direction:column;background:black;z-index:1}
-.expanded .screen{aspect-ratio:auto;min-height:0;flex:1}
-@media(max-width:600px){
-  body{padding:7px}
-  .player{width:100%;max-width:calc(100vw - 14px)}
-  header{height:44px;padding-left:1px;padding-right:10px}
-  .controls{gap:4px;padding-inline:5px}
-  .controls #play,.controls button{width:32px}
-  .clock{font-size:11px;margin:0 2px 0 4px}
-  .clock i{padding-inline:.15em}
-  .seek{margin-inline:4px}
-  #player.expanded{max-width:none}
+.player:is(:fullscreen,:-webkit-full-screen){
+  --top:0px;
+  height:100%;
+  padding:env(safe-area-inset-top) 0 var(--safe);
+  grid-template-rows:minmax(0,1fr) auto;
+  background:var(--backdrop);
 }
-@media(max-width:359px){.clock i,#duration{display:none}}
-@media(max-height:460px) and (orientation:landscape){
- body{padding:0;background:black}
- .player{width:min(100vw,calc((100svh - 46px)*1.77778));margin:auto;border:0;border-radius:0}
- header{display:none}
- .controls{height:44px}
+.player:is(:fullscreen,:-webkit-full-screen) header{display:none}
+.player:is(:fullscreen,:-webkit-full-screen) .screen{align-self:center}
+@media(max-width:680px){
+  header::after{margin-inline:8px}
+  .controls{gap:5px}
+  .controls #play,.controls button{width:34px;height:40px}
+  .clock{font-size:12px}
+  .clock i{padding-inline:.15em}
+}
+@media(max-width:480px) and (orientation:portrait){
+  .player{--bottom:82px}
+  .controls{
+    display:grid;
+    grid-template-columns:auto auto 1fr auto minmax(74px,27%) auto;
+    grid-template-rows:38px 42px;
+    gap:0 6px;
+  }
+  .seek{grid-column:1/-1;grid-row:1;height:38px;margin-inline:4px}
+  #sound{grid-column:4}
+  .controls button,.controls #play{width:38px}
+  .clock{font-size:13px}
+}
+@media(max-width:359px){
+  .controls{padding-inline:4px;column-gap:3px}
+  header{padding-right:10px}
+  .mark{width:64px}
+  .clock{font-size:11px}
+  h1{font-size:clamp(13px,4.6vw,15px)}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .player{--top:0px;--bottom:44px}
+  header{display:none}
 }
 </style>
 </head>
 <body>
-<main id="player" class="player" aria-label="Humon TV player">
+<!-- Optional direct MP4 URL. Leave empty to use the YouTube link on the cover. -->
+<main id="player" class="player" aria-label="Humon TV player" data-mp4="">
   <header>
     <span class="mark" aria-hidden="true"></span>
     <h1>HUMON INDUSTRIES</h1>
@@ -213,7 +274,7 @@ input::-moz-range-track{background:transparent}
     <button id="play" aria-label="Play" title="Play">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 21 12 5 21Z"/></svg>
     </button>
-    <label class="seek">
+    <label class="slider seek">
       <span class="track"></span>
       <input id="seek" type="range" min="0" max="224" step="1" value="0" aria-label="Seek" aria-valuetext="0:00">
     </label>
@@ -224,6 +285,10 @@ input::-moz-range-track{background:transparent}
         <path id="waves" d="M15 8q4 4 0 8M18 5q7 7 0 14" stroke="currentColor" fill="none" stroke-width="1.75"/>
       </svg>
     </button>
+    <label class="slider volume" data-level="100%">
+      <span class="track"></span>
+      <input id="volume" type="range" min="0" max="100" step="1" value="100" aria-label="Volume" aria-valuetext="100%">
+    </label>
     <button id="wide" aria-label="Fullscreen" title="Fullscreen">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
     </button>
@@ -239,19 +304,28 @@ input::-moz-range-track{background:transparent}
   const controls = root.querySelector('.controls');
   const video = new URL(cover.href).searchParams.get('v');
   const play = $('play'), sound = $('sound'), seek = $('seek'), wide = $('wide');
-  if (!/^https?:$/.test(location.protocol)) return;
+  const volume = $('volume');
+  const mp4 = root.dataset.mp4.trim();
+  if (!mp4 && !/^https?:$/.test(location.protocol)) return;
+  const canExpand = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  wide.hidden = !canExpand;
+  root.querySelector('.external').hidden = !!mp4;
   controls.hidden = false;
-  let yt, timer, tick, pending = false, ready = false, playing = false;
-  let position = 0, dragging = false, muted = false, external = false;
+  let yt, media, timer, tick, pending = false, ready = false, playing = false;
+  let position = 0, dragging = false, external = false;
+  let lastVolume = 100, changedVolume = false, volumeUntil = 0, seekUntil = 0;
   const time = seconds => Math.floor(seconds/60) + ':' + String(Math.floor(seconds%60)).padStart(2,'0');
   function label(button, text) {
     button.setAttribute('aria-label', text);
     button.title = text;
   }
+  function updateSlider(input, value, text) {
+    input.value = value;
+    input.setAttribute('aria-valuetext',text);
+    input.parentElement.style.setProperty('--progress', (value / Number(input.max) * 100) + '%');
+  }
   function showPosition(seconds) {
-    seek.value = seconds;
-    seek.setAttribute('aria-valuetext',time(seconds));
-    seek.parentElement.style.setProperty('--progress', (seconds / Number(seek.max) * 100) + '%');
+    updateSlider(seek, Math.floor(seconds), time(seconds));
     $('current').textContent = time(seconds);
   }
   function showPlaying(value) {
@@ -259,74 +333,155 @@ input::-moz-range-track{background:transparent}
     label(play, value ? 'Pause' : 'Play');
     play.querySelector('path').setAttribute('d', value ? 'M5 4h5v16H5ZM14 4h5v16h-5Z' : 'M5 3 21 12 5 21Z');
   }
-  function showSound(value) {
-    muted = value;
-    label(sound, muted ? 'Unmute' : 'Mute');
-    $('waves').setAttribute('d', muted ? 'M15 9l6 6m0-6-6 6' : 'M15 8q4 4 0 8M18 5q7 7 0 14');
+  function showVolume(level) {
+    if (level > 0) lastVolume = level;
+    updateSlider(volume, level, level + '%');
+    volume.parentElement.dataset.level = level + '%';
+    label(sound, level ? 'Mute' : 'Unmute');
+    $('waves').setAttribute('d', !level ? 'M15 9l6 6m0-6-6 6' :
+      level < 50 ? 'M15 8q4 4 0 8' : 'M15 8q4 4 0 8M18 5q7 7 0 14');
+  }
+  function setVolume(level) {
+    changedVolume = true;
+    showVolume(level);
+    if (!ready) return;
+    // The iframe can report its previous value for a few ticks.
+    volumeUntil = performance.now() + 600;
+    if (media) {
+      media.muted = !level;
+      if (level) media.volume = level / 100;
+    } else if (level) {
+      yt.setVolume(level);
+      yt.unMute();
+    } else yt.mute();
   }
   function sync() {
     if (!ready) return;
-    const length = yt.getDuration();
-    if (length > 0) {
-      seek.max = Math.round(length);
-      $('duration').textContent = time(Number(seek.max));
+    const length = Math.round(media ? media.duration : yt.getDuration());
+    if (length > 0 && Number.isFinite(length) && length !== Number(seek.max)) {
+      seek.max = length;
+      $('duration').textContent = time(length);
     }
-    if (!dragging) showPosition(yt.getCurrentTime() || 0);
-    if (yt.isMuted() !== muted) showSound(yt.isMuted());
+    const now = performance.now();
+    if (!dragging && now >= seekUntil) showPosition((media ? media.currentTime : yt.getCurrentTime()) || 0);
+    if (now < volumeUntil || volume.matches(':active')) return;
+    const muted = media ? media.muted : yt.isMuted();
+    const level = muted ? 0 : Math.round(media ? media.volume * 100 : yt.getVolume());
+    if (Number.isFinite(level) && level !== volume.valueAsNumber) showVolume(level);
+  }
+  function reset() {
+    clearTimeout(timer);
+    clearInterval(tick);
+    ready = pending = dragging = false;
+    if (media) {
+      media.onloadedmetadata = media.onplay = media.onpause = media.onended = media.onerror = null;
+      media.pause();
+    }
+    yt?.destroy();
+    yt = media = null;
+    screen.replaceChildren(cover);
+    play.disabled = false;
+    position = seekUntil = 0;
+    showPosition(0);
+    showPlaying(false);
+    wide.hidden = !canExpand;
+    controls.hidden = false;
+  }
+  function ended() {
+    // Return to the original poster and release the finished player.
+    reset();
+    cover.setAttribute('aria-label','Replay Normies Humon Weekend');
+    cover.querySelector('path').setAttribute('d','M12 5V1l-5 5 5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8Z');
+    label(play,'Replay');
   }
   function fallback() {
     if (external) return;
     external = true;
-    clearTimeout(timer);
-    clearInterval(tick);
-    ready = pending = false;
-    yt?.destroy();
-    screen.replaceChildren(cover);
+    reset();
     cover.setAttribute('aria-label','Open on YouTube');
     cover.title = 'Open on YouTube';
     cover.querySelector('path').setAttribute('d','M11 3h10v10h-2V6.4L9 16.4 7.6 15 17.6 5H11ZM3 6h6v2H5v11h11v-4h2v6H3Z');
     controls.hidden = true;
     cover.focus({preventScroll:true});
   }
+  function jump(seconds) {
+    position = seconds;
+    if (!ready) return;
+    if (media) media.currentTime = seconds;
+    else {
+      seekUntil = performance.now() + 500;
+      yt.seekTo(seconds,true);
+    }
+  }
+  function loaded() {
+    clearTimeout(timer);
+    ready = true;
+    pending = play.disabled = false;
+    if (changedVolume) setVolume(volume.valueAsNumber);
+    if (position) jump(position);
+    tick = setInterval(sync, 250);
+    sync();
+  }
+  function loadFile() {
+    const file = media = document.createElement('video');
+    file.playsInline = true;
+    file.setAttribute('aria-label', 'Normies Humon Weekend');
+    file.muted = !volume.valueAsNumber;
+    if (!file.muted) file.volume = volume.valueAsNumber / 100;
+    file.poster = cover.querySelector('img').src;
+    file.onloadedmetadata = () => {
+      if (file !== media) return;
+      loaded();
+      wide.hidden = !canExpand && !file.webkitSupportsFullscreen;
+    };
+    file.onplay = () => showPlaying(true);
+    file.onpause = () => showPlaying(false);
+    file.onended = ended;
+    file.onerror = fallback;
+    file.onclick = toggle;
+    screen.replaceChildren(file);
+    file.src = mp4;
+    file.play().catch(() => { if (file === media) showPlaying(false); });
+  }
   function load() {
     if (pending || ready || external) return;
-    pending = true;
-    play.disabled = true;
+    pending = play.disabled = true;
+    timer = setTimeout(fallback, 14000);
+    if (mp4) return loadFile();
     const frame = document.createElement('iframe');
     frame.title = 'Normies Humon Weekend';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     frame.allowFullscreen = true;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     const query = new URLSearchParams({
-      autoplay:1, playsinline:1, controls:0, rel:0, enablejsapi:1,
-      origin:location.origin, start:Math.floor(position), mute:muted ? 1 : 0
+      autoplay:1, playsinline:1, controls:canExpand ? 0 : 1, rel:0, enablejsapi:1,
+      origin:location.origin, start:position, mute:volume.valueAsNumber ? 0 : 1
     });
     frame.src = 'https://www.youtube-nocookie.com/embed/' + video + '?' + query;
     screen.replaceChildren(frame);
-    timer = setTimeout(fallback, 14000);
-    window.onYouTubeIframeAPIReady = () => {
-      if (external) return;
+    // Browsers without element fullscreen need YouTube's own fullscreen button.
+    if (!canExpand) controls.hidden = true;
+    function attach() {
+      if (!frame.isConnected) return;
       yt = new YT.Player(frame, { events: {
         onReady(e) {
-          if (external) return;
-          clearTimeout(timer);
-          ready = true;
-          pending = false;
-          play.disabled = false;
-          if (muted) e.target.mute();
-          if (position) e.target.seekTo(position, true);
+          if (!frame.isConnected) return;
+          loaded();
           e.target.playVideo();
           showPlaying(e.target.getPlayerState() === 1);
-          tick = setInterval(sync, 350);
         },
         onStateChange(e) {
+          if (!frame.isConnected || yt !== e.target || !ready) return;
+          if (e.data === 0) return ended();
           if (e.data === 1 || e.data === 3) showPlaying(true);
-          if ([0, 2, 5].includes(e.data)) showPlaying(false);
+          if ([2, 5].includes(e.data)) showPlaying(false);
           sync();
         },
-        onError: fallback
+        onError: () => { if (frame.isConnected) fallback(); }
       }});
-    };
+    }
+    if (window.YT?.Player) return attach();
+    window.onYouTubeIframeAPIReady = attach;
     const api = document.createElement('script');
     api.src = 'https://www.youtube.com/iframe_api';
     api.onerror = fallback;
@@ -335,6 +490,11 @@ input::-moz-range-track{background:transparent}
   function toggle() {
     if (external) return cover.click();
     if (!ready) return load();
+    if (media) {
+      if (media.paused) media.play().catch(() => showPlaying(false));
+      else media.pause();
+      return;
+    }
     if (playing) yt.pauseVideo();
     else yt.playVideo();
   }
@@ -344,18 +504,15 @@ input::-moz-range-track{background:transparent}
     load();
   };
   play.onclick = toggle;
-  seek.oninput = () => { dragging = true; showPosition(Number(seek.value)); };
+  seek.oninput = () => { dragging = true; showPosition(seek.valueAsNumber); };
   seek.onchange = () => {
     dragging = false;
-    position = Number(seek.value);
-    if (ready) yt.seekTo(position,true);
+    jump(seek.valueAsNumber);
   };
-  seek.onpointercancel = () => { dragging = false; };
-  sound.onclick = () => {
-    showSound(!muted);
-    if (ready) muted ? yt.mute() : yt.unMute();
-  };
-  const full = () => document.fullscreenElement || root.classList.contains('expanded');
+  seek.onpointerup = seek.onpointercancel = seek.onblur = () => { dragging = false; };
+  volume.oninput = () => setVolume(volume.valueAsNumber);
+  sound.onclick = () => setVolume(volume.valueAsNumber ? 0 : lastVolume);
+  const full = () => document.fullscreenElement || document.webkitFullscreenElement;
   function showScreen() {
     label(wide, full() ? 'Exit fullscreen' : 'Fullscreen');
     wide.querySelector('path').setAttribute('d', full() ?
@@ -363,25 +520,21 @@ input::-moz-range-track{background:transparent}
       'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
   }
   document.addEventListener('fullscreenchange',showScreen);
+  document.addEventListener('webkitfullscreenchange',showScreen);
   wide.onclick = async () => {
-    if (document.fullscreenElement) return document.exitFullscreen();
-    if (!full() && root.requestFullscreen) {
-      try { await root.requestFullscreen(); return; } catch {}
-    }
-    root.classList.toggle('expanded');
-    showScreen();
+    try {
+      if (full()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (canExpand) await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      else media?.webkitEnterFullscreen?.();
+    } catch { showScreen(); }
   };
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && root.classList.contains('expanded')) {
-      root.classList.remove('expanded'); showScreen();
-    }
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('button,input,a') || external) return;
     if (e.key === ' ') { e.preventDefault(); toggle(); }
     if (e.key === 'm') sound.click();
-    if (e.key === 'f') wide.click();
+    if (e.key === 'f' && !wide.hidden) wide.click();
   });
 })();
-
 </script>
 </body>
 </html>
